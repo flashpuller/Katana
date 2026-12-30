@@ -1,0 +1,14 @@
+{
+  "name": "katana",
+  "productName": "katana",
+  "private": true,
+  "description": "katana app: the desktop window around katana's local web page (Windows, macOS, Linux).",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "44.13.3"
+  }
+}

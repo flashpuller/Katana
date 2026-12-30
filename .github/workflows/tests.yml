@@ -1,0 +1,147 @@
+# Every push to main and every pull request: the test suites on Windows, Linux and macOS, and a real install
+# with install.sh on Linux and macOS (the venv, program/bin/katana, ~/.local/bin/katana, uninstall).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -q "openai>=2.0" "ddgs>=3.0" "textual>=2.0" "mcp>=2" pillow rich pytest
+      - name: Run the test suites
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          KATANA_OFFLINE: "1"
+          PYTHONUTF8: "1"
+        run: |
+          cd agent
+          python run_all_tests.py --serial
+      - name: Run the test suites (Linux / macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          KATANA_OFFLINE: "1"
+          PYTHONUTF8: "1"
+        run: |
+          cd agent
+          python run_all_tests.py --serial
+
+  window-page:
+    # the window's page (Angular, ui/): the linter, its unit tests and its build; the page is the same on every system
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx ng test --watch=false
+      - run: npm run build
+
+  posix-install:
+    # install.sh from this checkout into a temporary home: the venv and its packages, the launcher, the link,
+    # the menu entries / katana.app, README.txt, katana --update (offline: nothing to do), katana uninstall
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build the window's page, as a release has it
+        run: |
+          cd ui
+          npm ci
+          npm run build
+      - name: install.sh, then the installed launcher
+        shell: bash
+        env:
+          KATANA_OFFLINE: "1"
+        run: |
+          set -eux
+          export HOME="$RUNNER_TEMP/home" XDG_DATA_HOME="$RUNNER_TEMP/home/.local/share"
+          mkdir -p "$HOME"
+          dir="$RUNNER_TEMP/mx"
+          KATANA_SRC="$GITHUB_WORKSPACE" KATANA_YES=1 KATANA_ARGS="--dir $dir --base-url 127.0.0.1:8080" sh install.sh
+          test -x "$dir/program/bin/katana"
+          test -f "$dir/README.txt"
+          "$dir/program/.venv/bin/python" -c "import openai, ddgs, textual, rich, PIL, mcp"
+          test -L "$HOME/.local/bin/katana" || test -x "$HOME/.local/bin/katana"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            test -x "$HOME/Applications/katana.app/Contents/MacOS/katana"
+            plutil -lint "$HOME/Applications/katana.app/Contents/Info.plist"
+          else
+            test -f "$XDG_DATA_HOME/applications/katana.desktop"
+            grep -q "^Exec=.*katana\"\? app$" "$XDG_DATA_HOME/applications/katana.desktop"
+          fi
+          grep -q "added by katana setup" "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.bash_profile" 2>/dev/null
+          "$HOME/.local/bin/katana" --update
+          # a real turn of the installed agent against a stub model: the bash tool runs and its output comes back
+          python "$GITHUB_WORKSPACE/.github/ci/stub_llm.py" 18080 "$RUNNER_TEMP/stub.jsonl" &
+          stub=$!
+          sleep 2
+          mkdir -p "$RUNNER_TEMP/proj"
+          out=$(cd "$RUNNER_TEMP/proj" && "$HOME/.local/bin/katana" --print "run a command" --base-url http://127.0.0.1:18080/v1 --model stub-model --yes --max-turns 3)
+          echo "$out"
+          echo "$out" | grep -q "hello-from-bash"
+          grep -q '"bash"' "$RUNNER_TEMP/stub.jsonl"
+          if grep -q '"powershell"' "$RUNNER_TEMP/stub.jsonl"; then exit 1; fi
+          kill $stub || true
+          # the app window's server: katana app --no-window prints the page address; the page and its API answer
+          app=$("$dir/program/bin/katana" app --no-window || true)
+          echo "$app"
+          url=$(echo "$app" | grep -o 'http://[^ ]*' | head -1)
+          if [ -z "$url" ]; then cat "$HOME"/.katana-app/server-*.log* || true; exit 1; fi
+          curl -fsS -c "$RUNNER_TEMP/jar" -b "$RUNNER_TEMP/jar" -L "$url" | grep -q "<title>Katana"
+          curl -fsS -b "$RUNNER_TEMP/jar" "${url%%\?*}api/ping" | grep -q running
+          # the window itself: Electron is downloaded by setup, starts, and its page runs (only a running page tells the
+          # server its language, curl above does not)
+          test ! -e "$HOME/.katana-app/lang.txt"
+          if [ "$RUNNER_OS" = "macOS" ]; then "$dir/program/bin/katana" app
+          else
+            Xvfb :99 -screen 0 1280x800x24 &
+            sleep 2
+            DISPLAY=:99 "$dir/program/bin/katana" app
+          fi
+          for i in $(seq 60); do [ -e "$HOME/.katana-app/lang.txt" ] && break; sleep 1; done
+          cat "$HOME/.katana-app/window.log"
+          test -e "$HOME/.katana-app/lang.txt"
+          pgrep -f "$HOME/.katana/electron/" >/dev/null       # the window, not the browser instead of it
+          pkill -f "$HOME/.katana/electron/" || true
+          "$dir/program/bin/katana" uninstall --yes
+          test "$(ls -A "$dir")" = configs        # the settings stay (--purge removes them too), nothing else
+          test ! -e "$HOME/.local/bin/katana"
+          if grep -q "added by katana setup" "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.bash_profile" 2>/dev/null; then exit 1; fi
+          if [ "$RUNNER_OS" = "macOS" ]; then test ! -e "$HOME/Applications/katana.app"
+          else test ! -e "$XDG_DATA_HOME/applications/katana.desktop"; fi

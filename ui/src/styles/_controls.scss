@@ -1,0 +1,229 @@
+// Small controls many components draw the same way. A component puts the mixin on its own class, so the look is
+// written once and no global class is needed:
+//   @use 'controls';
+//   .icon-btn { @include controls.icon-button; }
+
+/// A square button with an icon: quiet until hovered (or `.on`).
+@mixin icon-button($size: 28px) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  border-radius: 8px;
+  color: var(--muted);
+  flex: none;
+
+  &:hover,
+  &.on {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+
+/// Katana's badge: the sword (public/mark.svg, the icon of small sizes).
+@mixin mark($size: 24px) {
+  display: inline-flex;
+  width: $size;
+  height: $size;
+  flex: none;
+}
+
+/// A row of the sidebar's lists: hover and colour change softly.
+@mixin soft-changes {
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease,
+    opacity 0.14s ease,
+    border-color 0.14s ease;
+}
+
+/// One line of text that ends with "…" when it does not fit.
+@mixin one-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/// The main action button, filled with the accent colour. Variants: outline-button, danger-button.
+@mixin primary-button {
+  padding: 8px 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 500;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+/// A button that is only a thin outline (a second choice next to the main one).
+@mixin outline-button {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+
+  &:hover {
+    background: var(--hover);
+  }
+}
+
+/// A button whose action deletes or refuses something.
+@mixin danger-button {
+  background: transparent;
+  color: var(--err);
+
+  &:hover {
+    background: color-mix(in srgb, var(--err) 12%, transparent);
+  }
+}
+
+/// The small size of a button, in cards and rows.
+@mixin small-button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/// A quiet raised button that opens a choice or does a side action.
+@mixin pick-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  flex: none;
+}
+
+/// The small size of a pick button.
+@mixin small-pick {
+  height: 28px;
+  border-radius: 8px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+/// The buttons of the settings and cards: `.btn` (the main action), `.btn.small`, `.btn.outline`, `.btn.danger`,
+/// `.btn.link` (a quiet text button). One include gives a component all of them.
+@mixin buttons {
+  .btn {
+    @include primary-button;
+
+    &.small {
+      @include small-button;
+    }
+
+    &.outline {
+      @include outline-button;
+    }
+
+    &.danger {
+      @include danger-button;
+    }
+
+    &.link {
+      background: transparent;
+      color: var(--muted);
+      padding: 0 6px;
+
+      &:hover {
+        color: var(--text);
+      }
+    }
+  }
+}
+
+// Text fields: `.field` (a line), `.field.num` (a short number), `textarea.field` (several lines).
+//   @include controls.fields;  (before the component's own .field rules, so they win)
+@mixin fields {
+  .field {
+    width: 280px;
+    flex: none;
+    height: 36px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--raised);
+    color: inherit;
+    font-size: 13.5px;
+    outline: 0;
+
+    &:focus {
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    &.num {
+      width: 72px;
+      text-align: center;
+    }
+  }
+
+  textarea.field {
+    width: 100%;
+    height: auto;
+    min-height: 130px;
+    line-height: 20px;
+    resize: vertical;
+  }
+}
+
+// Small labels beside a name: `.tag` ("running"), `.tag.ok`, `.tag.quiet`, `.tag.cmd` (a command's name).
+@mixin tags {
+  .tag {
+    font-size: 11px;
+    line-height: 16px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 0.5px solid var(--hairline);
+    color: var(--muted);
+
+    &.ok {
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+    }
+
+    &.quiet {
+      color: var(--faint);
+    }
+
+    &.cmd {
+      margin-left: 10px;
+      vertical-align: 2px;
+      font-family: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+    }
+  }
+}
+
+// A path with its buttons: `.pick-row` holds `.path-val` (the path, in a code font) and the buttons.
+@mixin path-row {
+  .pick-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .path-val {
+    flex: 1 1 200px;
+    min-width: 0;
+    font-family: Consolas, 'SF Mono', Menlo, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+}

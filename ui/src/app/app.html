@@ -1,0 +1,23 @@
+<div id="app" [class.rail-mode]="layout.rail()" [class.side-over]="layout.sideOver()">
+  <mx-sidebar />
+  @if (layout.sideOver()) {
+    <button type="button" class="shade" [attr.aria-label]="'toggleSide' | language" (click)="layout.closeSideOver()"></button>
+  }
+  <main id="main">
+    @if (!status.connected()) {
+      <div class="conn">{{ 'connLost' | language }}</div>
+    }
+    <div id="body">
+      <mx-chat-view />
+      <mx-side-panel />
+    </div>
+  </main>
+</div>
+<mx-menu-host />
+<mx-toast-host />
+<mx-lightbox-host />
+<mx-side-popup />
+<mx-settings-dialog />
+<mx-setup-dialog />
+<mx-update-veil />
+<mx-tooltip-host />

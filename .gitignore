@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Secrets / local
+.env
+*.key
+*.token
+secrets/
+
+# The agent's local data (never in the repository)
+data/
+sessions/
+input_history.jsonl
+mcp.json
+.agent-home/
+
+# Editors and tools
+.vscode/
+.idea/
+.claude/
+*.log
+Thumbs.db
+
+# Local indexes / caches / keys
+*.db
+*.dpapi
+.pytest_cache/
+agent/katana.bat
+agent/configure.bat
+agent/config.json
+# a git copy's own settings (katana/settings/configs.py): never committed
+/configs/
+
+# Test output / scratch
+.testout.txt
+.testhome/
+scratch_*.py
+*.bak*
+
+# What build.cmd / build.command (installer/build.py) make
+/build/
+
+# npm
+node_modules/
+*.tgz
+
+# Design-tool cache
+.impeccable/
+
+# katana app window: Electron from `npm install` in desktop/electron (a developer's own copy)
+desktop/electron/node_modules/
+desktop/electron/package-lock.json
+
+# The author's own notes, sync buttons and settings: they stay on the author's disk, never on GitHub
+dev/
+CLAUDE.local.md
+.katana/
+docs/
+agent/settings.json
+desktop/README.md
+
+# The window page (Angular, ui/): its packages, its build cache, and its build (made by `npm run build` in ui/,
+# by CI for releases)
+ui/node_modules/
+ui/.angular/
+agent/katana/webapp/ui/
+
+# local development data (a scratch katana home for `npm start` in ui/)
+.dev/
+
+# the map of the code that /graphify makes
+/graphify-out/

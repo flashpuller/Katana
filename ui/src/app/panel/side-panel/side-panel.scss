@@ -1,0 +1,116 @@
+@use 'controls';
+
+:host {
+  position: relative;
+  display: flex;
+  min-width: 320px;
+  border-left: 0.5px solid var(--line);
+
+  // a narrow window: over the chat, under its header (whose button closes it again)
+  @media (max-width: 759px) {
+    position: absolute;
+    inset: 76px 0 0;
+    z-index: 4;
+    border-left: 0;
+    background: var(--bg);
+  }
+
+  &.closed {
+    display: none;
+  }
+}
+
+.resize {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 2;
+
+  @media (max-width: 759px) {
+    display: none;
+  }
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  width: var(--dragged-width, 46vw);
+  min-width: 320px;
+  max-width: 66vw;
+
+  @media (max-width: 759px) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 12px;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    max-width: 220px;
+    padding: 0 8px 0 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    flex: none;
+
+    &:hover {
+      background: var(--hover);
+    }
+
+    &.on {
+      background: var(--hover);
+      color: var(--text);
+    }
+  }
+
+  .name {
+    @include controls.one-line;
+  }
+
+  .x {
+    display: inline-flex;
+    opacity: 0.5;
+
+    &:hover {
+      opacity: 1;
+      color: var(--err);
+    }
+  }
+
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  &[hidden] {
+    display: none;
+  }
+}

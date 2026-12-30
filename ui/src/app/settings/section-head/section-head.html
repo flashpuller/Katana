@@ -1,0 +1,9 @@
+<h2 class="set-title">
+  {{ parts().name }}
+  @if (parts().command) {
+    <span class="tag cmd">{{ parts().command }}</span>
+  }
+</h2>
+@if (intro()) {
+  <p class="set-intro">{{ intro() }}</p>
+}
